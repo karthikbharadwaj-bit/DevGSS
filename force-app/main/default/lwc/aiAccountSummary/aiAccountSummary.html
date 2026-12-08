@@ -1,0 +1,1055 @@
+<template>
+  <template lwc:if={isFeatureEnabled}>
+    <article class="summary-launcher" data-summary-launcher>
+      <div class="account-summary-header">
+        <div class="header-identity">
+          <img src={aiInsightsLogo} alt="" class="header-logo" />
+          <span class="header-title">{labels.title}</span>
+        </div>
+        <div class="header-actions">
+          <template lwc:if={hasFetched}>
+            <lightning-button-icon
+              class="header-refresh"
+              data-refresh-summary
+              icon-name="utility:refresh"
+              variant="bare-inverse"
+              size="small"
+              alternative-text={labels.refreshButton}
+              title={labels.refreshButton}
+              onclick={handleRefresh}
+            ></lightning-button-icon>
+          </template>
+          <span class="beta-chip">{labels.betaChip}</span>
+        </div>
+      </div>
+
+      <template lwc:if={isLoading}>
+        <section
+          class="launcher-state launcher-state_working"
+          data-summary-progress
+          role="status"
+          aria-live="polite"
+        >
+          <div class="signal-beacon" aria-hidden="true">
+            <span class="signal-orbit"></span>
+            <span class="signal-core">AI</span>
+          </div>
+          <div class="launcher-copy launcher-copy_working">
+            <p class="launcher-eyebrow">{labels.workingEyebrow}</p>
+            <h2 class="launcher-title">{labels.workingTitle}</h2>
+            <p class="launcher-message">{loadingMessage}</p>
+            <div class="launcher-meta">
+              <span class="launcher-meta__pill">{labels.workingHint}</span>
+              <span class="launcher-meta__pill" aria-hidden="true"
+                >{generationElapsedLabel}</span
+              >
+            </div>
+          </div>
+        </section>
+      </template>
+
+      <template lwc:elseif={isError}>
+        <section class="launcher-state launcher-state_error" role="alert">
+          <div class="launcher-status-icon launcher-status-icon_error">
+            <lightning-icon
+              icon-name="utility:error"
+              alternative-text={labels.errorIcon}
+              variant="inverse"
+              size="x-small"
+            ></lightning-icon>
+          </div>
+          <div class="launcher-copy">
+            <p class="launcher-eyebrow">{labels.errorEyebrow}</p>
+            <h2 class="launcher-title">{labels.errorTitle}</h2>
+            <p class="launcher-message">{errorMessage}</p>
+          </div>
+          <button
+            type="button"
+            class="launcher-action launcher-action_error"
+            data-generate-summary
+            onclick={startGeneration}
+          >
+            {labels.retryButton}
+          </button>
+        </section>
+      </template>
+
+      <template lwc:elseif={hasFetched}>
+        <section
+          class="launcher-state launcher-state_ready"
+          data-summary-ready
+          role="status"
+          aria-live="polite"
+        >
+          <div class="ready-identity">
+            <div class="launcher-status-icon launcher-status-icon_ready">
+              <lightning-icon
+                icon-name="utility:success"
+                alternative-text={labels.readyIcon}
+                variant="inverse"
+                size="x-small"
+              ></lightning-icon>
+            </div>
+            <div class="launcher-copy launcher-copy_ready">
+              <p class="launcher-eyebrow">{labels.readyEyebrow}</p>
+              <h2 class="launcher-title">{labels.readyTitle}</h2>
+              <p class="launcher-message">
+                {generatedLabel} · {labels.readyHint}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="launcher-action launcher-action_ready"
+            data-view-summary
+            onclick={openModal}
+          >
+            {labels.viewButton}
+          </button>
+        </section>
+      </template>
+
+      <template lwc:else>
+        <section class="launcher-state launcher-state_idle">
+          <div class="launcher-copy">
+            <p class="launcher-eyebrow">{labels.idleEyebrow}</p>
+            <h2 class="launcher-title">{labels.idleTitle}</h2>
+            <p class="launcher-message">{labels.idleHint}</p>
+          </div>
+          <div class="launcher-actions">
+            <button
+              type="button"
+              class="launcher-action"
+              data-generate-summary
+              onclick={startGeneration}
+            >
+              {labels.generateButton}
+            </button>
+            <span class="powered-by"
+              >{labels.poweredBy} <strong>AI</strong> ✨</span
+            >
+          </div>
+        </section>
+      </template>
+    </article>
+
+    <template lwc:if={isModalOpen}>
+      <section
+        data-modal-dialog
+        role="dialog"
+        tabindex="-1"
+        aria-modal="true"
+        aria-labelledby="account-summary-modal-title"
+        class="slds-modal slds-fade-in-open modal-animated"
+      >
+        <span
+          data-focus-fence
+          class="slds-assistive-text"
+          tabindex="0"
+          onfocus={handleFocusFenceStart}
+        ></span>
+        <div class="slds-modal__container ai-modal__container">
+          <header class="slds-modal__header ai-modal__bar">
+            <div class="ai-modal__identity">
+              <img src={aiInsightsLogo} alt="" class="ai-modal__logo" />
+              <h2 id="account-summary-modal-title" class="ai-modal__title">
+                {labels.modalTitle}
+              </h2>
+            </div>
+            <div class="ai-modal__tools">
+              <template lwc:if={canExportPdf}>
+                <button
+                  type="button"
+                  class="pdf-download-button"
+                  data-download-pdf
+                  onclick={handleDownloadPdf}
+                  disabled={isExportingPdf}
+                  aria-busy={isExportingPdf}
+                >
+                  <lightning-icon
+                    icon-name="utility:download"
+                    size="xx-small"
+                    variant="inverse"
+                    alternative-text=""
+                  ></lightning-icon>
+                  <span>{pdfButtonLabel}</span>
+                </button>
+              </template>
+              <template lwc:if={view.asOfLabel}>
+                <span class="meta-chip">{view.asOfLabel}</span>
+              </template>
+              <template lwc:if={generatedLabel}>
+                <span class="meta-chip">{generatedLabel}</span>
+              </template>
+              <button
+                type="button"
+                class="close-button"
+                title={labels.closeButton}
+                onclick={closeModal}
+              >
+                <lightning-icon
+                  icon-name="utility:close"
+                  alternative-text={labels.closeButton}
+                  variant="inverse"
+                  size="x-small"
+                ></lightning-icon>
+                <span class="slds-assistive-text">{labels.closeButton}</span>
+              </button>
+            </div>
+          </header>
+
+          <div class="slds-modal__content ai-modal__body">
+            <a
+              data-pdf-anchor
+              class="slds-hide"
+              tabindex="-1"
+              aria-hidden="true"
+            ></a>
+            <p class="slds-assistive-text" role="status" aria-live="polite">
+              {pdfStatus}
+            </p>
+            <template lwc:if={pdfError}>
+              <div
+                class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_small"
+                role="alert"
+                data-pdf-error
+              >
+                <lightning-icon
+                  icon-name="utility:error"
+                  size="x-small"
+                  variant="inverse"
+                  alternative-text=""
+                  class="slds-m-right_small"
+                ></lightning-icon>
+                <span>{pdfError}</span>
+              </div>
+            </template>
+            <template lwc:if={showEmptyState}>
+              <div class="page-status">
+                <p class="status-text">{labels.emptyMessage}</p>
+              </div>
+            </template>
+
+            <template lwc:else>
+              <div class="as-stack">
+                <div class="as-row">
+                  <article class="panel" data-summary-section="header">
+                    <h3 class="panel-title">{labels.sectionHeader}</h3>
+                    <template lwc:if={hasHeaderRows}>
+                      <dl class="kv">
+                        <template for:each={view.header.rows} for:item="row">
+                          <div key={row.key} class="kv-row">
+                            <dt>{row.label}</dt>
+                            <dd class={row.valueClass}>{row.value}</dd>
+                          </div>
+                        </template>
+                      </dl>
+                    </template>
+                    <template lwc:if={view.header.narrative.length}>
+                      <div class="narrative" data-summary-narrative>
+                        <template
+                          for:each={view.header.narrative}
+                          for:item="line"
+                        >
+                          <p key={line.key} class="narr">
+                            <lightning-formatted-rich-text
+                              value={line.html}
+                            ></lightning-formatted-rich-text>
+                          </p>
+                        </template>
+                      </div>
+                    </template>
+                    <template lwc:if={hasTiles}>
+                      <section
+                        class="header-metrics"
+                        data-summary-section="metrics"
+                      >
+                        <p class="subhead">{labels.sectionMetrics}</p>
+                        <div class="tiles">
+                          <template for:each={view.tiles} for:item="tile">
+                            <div
+                              key={tile.key}
+                              class={tile.tileClass}
+                              data-summary-tile={tile.key}
+                            >
+                              <span class="tile-label">{tile.label}</span>
+                              <span class={tile.valueClass}>{tile.value}</span>
+                              <template lwc:if={tile.detail}>
+                                <span class="tile-detail">{tile.detail}</span>
+                              </template>
+                            </div>
+                          </template>
+                        </div>
+                      </section>
+                    </template>
+                  </article>
+
+                  <article class="panel" data-summary-section="flag">
+                    <h3 class="panel-title">
+                      {labels.sectionFlag}
+                      <template lwc:if={view.flag.band}>
+                        <span class={view.flag.bandChipClass}
+                          >{view.flag.band}</span
+                        >
+                      </template>
+                    </h3>
+                    <template lwc:if={view.flag.hasOverride}>
+                      <div
+                        class={view.flag.overrideClass}
+                        data-summary-override
+                      >
+                        <p class="override-title">{view.flag.overrideTitle}</p>
+                        <lightning-formatted-rich-text
+                          class="override-text"
+                          value={view.flag.overrideExplanation}
+                        ></lightning-formatted-rich-text>
+                      </div>
+                    </template>
+                    <div class="dial-row">
+                      <template lwc:if={view.flag.hasScore}>
+                        <div class="dial">
+                          <svg
+                            width="84"
+                            height="84"
+                            viewBox="0 0 84 84"
+                            aria-hidden="true"
+                          >
+                            <circle
+                              class="dial-track"
+                              cx="42"
+                              cy="42"
+                              r="35"
+                            ></circle>
+                            <circle
+                              class={view.flag.dialClass}
+                              cx="42"
+                              cy="42"
+                              r="35"
+                              stroke-dasharray={view.flag.dialDash}
+                            ></circle>
+                          </svg>
+                          <div class="dial-readout">
+                            <b data-summary-score>{view.flag.score}</b>
+                            <span>{labels.scoreOf}</span>
+                          </div>
+                        </div>
+                      </template>
+                      <div class="dial-meta">
+                        <p class="score-label">{view.flag.scoreLabel}</p>
+                        <template lwc:if={view.flag.amberFloor}>
+                          <p class="sub">{view.flag.amberFloor}</p>
+                        </template>
+                      </div>
+                    </div>
+                    <template lwc:if={hasBars}>
+                      <div class="bars">
+                        <template for:each={view.flag.bars} for:item="bar">
+                          <div key={bar.key} class={bar.barClass}>
+                            <span class="bar-label">{bar.label}</span>
+                            <span class="bar-track"
+                              ><span
+                                class={bar.fillClass}
+                                style={bar.fillStyle}
+                              ></span
+                            ></span>
+                            <span class="bar-points">{bar.points}</span>
+                          </div>
+                        </template>
+                      </div>
+                    </template>
+                    <template lwc:if={hasRouting}>
+                      <p class="subhead">{labels.routingHeading}</p>
+                      <ul class="route">
+                        <template for:each={view.flag.routing} for:item="step">
+                          <li key={step.key}>
+                            <span class="route-kind">{step.kind}</span>
+                            <lightning-formatted-rich-text
+                              value={step.text}
+                            ></lightning-formatted-rich-text>
+                          </li>
+                        </template>
+                      </ul>
+                    </template>
+                  </article>
+                </div>
+
+                <div class={signalsRowClass}>
+                  <article class="panel" data-summary-section="signals">
+                    <h3 class="panel-title">{labels.sectionSignals}</h3>
+                    <div class="split">
+                      <div>
+                        <p class="subhead subhead_first">{labels.risks}</p>
+                        <template lwc:if={hasRisks}>
+                          <ul class="signal-list signal-list_risk">
+                            <template for:each={view.risks} for:item="item">
+                              <li key={item.key} data-summary-signal>
+                                <b>{item.title}</b>
+                                <lightning-formatted-rich-text
+                                  class="signal-detail"
+                                  value={item.detail}
+                                ></lightning-formatted-rich-text>
+                                <template lwc:if={item.evidence.length}>
+                                  <span class="src-line">
+                                    <template
+                                      for:each={item.evidence}
+                                      for:item="evidence"
+                                    >
+                                      <button
+                                        key={evidence.key}
+                                        type="button"
+                                        class="evidence-badge"
+                                        data-evidence-id={evidence.id}
+                                        title={evidence.ariaLabel}
+                                        aria-label={evidence.ariaLabel}
+                                        onclick={handleEvidenceClick}
+                                      >
+                                        {evidence.label}
+                                      </button>
+                                    </template>
+                                  </span>
+                                </template>
+                                <template lwc:if={item.fromCall}>
+                                  <lightning-icon
+                                    class="call-insight-icon"
+                                    icon-name="utility:call"
+                                    size="xx-small"
+                                    alternative-text={labels.fromCall}
+                                    title={labels.fromCall}
+                                  ></lightning-icon>
+                                </template>
+                              </li>
+                            </template>
+                          </ul>
+                        </template>
+                        <template lwc:else>
+                          <p class="sub">{labels.noRisks}</p>
+                        </template>
+                      </div>
+                      <div>
+                        <p class="subhead subhead_first">{labels.growth}</p>
+                        <template lwc:if={hasGrowth}>
+                          <ul class="signal-list signal-list_growth">
+                            <template for:each={view.growth} for:item="item">
+                              <li key={item.key} data-summary-signal>
+                                <b>{item.title}</b>
+                                <lightning-formatted-rich-text
+                                  class="signal-detail"
+                                  value={item.detail}
+                                ></lightning-formatted-rich-text>
+                                <template lwc:if={item.evidence.length}>
+                                  <span class="src-line">
+                                    <template
+                                      for:each={item.evidence}
+                                      for:item="evidence"
+                                    >
+                                      <button
+                                        key={evidence.key}
+                                        type="button"
+                                        class="evidence-badge"
+                                        data-evidence-id={evidence.id}
+                                        title={evidence.ariaLabel}
+                                        aria-label={evidence.ariaLabel}
+                                        onclick={handleEvidenceClick}
+                                      >
+                                        {evidence.label}
+                                      </button>
+                                    </template>
+                                  </span>
+                                </template>
+                                <template lwc:if={item.fromCall}>
+                                  <lightning-icon
+                                    class="call-insight-icon"
+                                    icon-name="utility:call"
+                                    size="xx-small"
+                                    alternative-text={labels.fromCall}
+                                    title={labels.fromCall}
+                                  ></lightning-icon>
+                                </template>
+                              </li>
+                            </template>
+                          </ul>
+                        </template>
+                        <template lwc:else>
+                          <p class="sub">{labels.noGrowth}</p>
+                        </template>
+                      </div>
+                    </div>
+                  </article>
+
+                  <article class="panel" data-summary-section="actions">
+                    <h3 class="panel-title">
+                      {labels.sectionActions}
+                      <span class="count">{actionCount}</span>
+                    </h3>
+                    <ul class="actions">
+                      <template for:each={view.actions} for:item="action">
+                        <li key={action.key} class="action">
+                          <div class="action-chips">
+                            <span class={action.chipClass}
+                              ><span class="dot"></span>{action.whenLabel}</span
+                            >
+                            <template lwc:if={action.laneLabel}>
+                              <span class="chip chip_outline"
+                                >{action.laneLabel}</span
+                              >
+                            </template>
+                          </div>
+                          <h4 class="action-title">{action.title}</h4>
+                          <lightning-formatted-rich-text
+                            class="action-detail"
+                            value={action.detail}
+                          ></lightning-formatted-rich-text>
+                          <template lwc:if={action.evidence.length}>
+                            <span class="src-line">
+                              <template
+                                for:each={action.evidence}
+                                for:item="evidence"
+                              >
+                                <button
+                                  key={evidence.key}
+                                  type="button"
+                                  class="evidence-badge"
+                                  data-evidence-id={evidence.id}
+                                  title={evidence.ariaLabel}
+                                  aria-label={evidence.ariaLabel}
+                                  onclick={handleEvidenceClick}
+                                >
+                                  {evidence.label}
+                                </button>
+                              </template>
+                            </span>
+                          </template>
+                          <template lwc:if={action.fromCall}>
+                            <lightning-icon
+                              class="call-insight-icon"
+                              icon-name="utility:call"
+                              size="xx-small"
+                              alternative-text={labels.fromCall}
+                              title={labels.fromCall}
+                            ></lightning-icon>
+                          </template>
+                        </li>
+                      </template>
+                    </ul>
+                  </article>
+                </div>
+
+                <div class="as-row">
+                  <article class="panel" data-summary-section="opportunities">
+                    <h3 class="panel-title">
+                      {labels.sectionOpportunities}
+                      <span class="count">{opportunityCount}</span>
+                    </h3>
+                    <template lwc:if={hasOpportunities}>
+                      <div class="table-wrap">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>{labels.colName}</th>
+                              <th>{labels.colStage}</th>
+                              <th class="num">{labels.colAmount}</th>
+                              <th>{labels.colCloseDate}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <template
+                              for:each={opportunityList.rows}
+                              for:item="row"
+                            >
+                              <tr key={row.key}>
+                                <td>
+                                  <a
+                                    class="lnk"
+                                    href={row.url}
+                                    target="_blank"
+                                    rel="noopener"
+                                    >{row.name}</a
+                                  >
+                                  <template lwc:if={row.owner}>
+                                    <span class="sub block">{row.owner}</span>
+                                  </template>
+                                  <template lwc:if={row.nextStep}>
+                                    <span class="sub block"
+                                      >{row.nextStep}</span
+                                    >
+                                  </template>
+                                </td>
+                                <td>
+                                  {row.stage}
+                                  <template lwc:if={row.forecast}>
+                                    <span class="sub block"
+                                      >{row.forecast}</span
+                                    >
+                                  </template>
+                                </td>
+                                <td class={row.amountClass}>{row.amount}</td>
+                                <td>
+                                  {row.closeDate}
+                                  <template lwc:if={row.overdueLabel}>
+                                    <span class="chip chip_red block-chip"
+                                      >{row.overdueLabel}</span
+                                    >
+                                  </template>
+                                </td>
+                              </tr>
+                            </template>
+                          </tbody>
+                        </table>
+                      </div>
+                    </template>
+                    <template lwc:else>
+                      <p class="sub">{labels.noOpenOpportunities}</p>
+                    </template>
+                    <template lwc:if={opportunityList.hasToggle}>
+                      <button
+                        type="button"
+                        class="list-toggle"
+                        data-list-toggle={opportunityList.key}
+                        aria-expanded={opportunityList.isExpanded}
+                        onclick={handleListToggle}
+                      >
+                        {opportunityList.toggleLabel}
+                      </button>
+                    </template>
+                    <template lwc:if={opportunityList.hasAllLink}>
+                      <a
+                        class="lnk list-all"
+                        href={opportunityList.allUrl}
+                        target="_blank"
+                        rel="noopener"
+                        data-list-all={opportunityList.key}
+                        >{opportunityList.allLabel}</a
+                      >
+                    </template>
+                    <template lwc:if={view.opportunities.agreementText}>
+                      <p class="subhead">{labels.agreementHeading}</p>
+                      <p class="narr">{view.opportunities.agreementText}</p>
+                    </template>
+                  </article>
+
+                  <article class="panel" data-summary-section="cases">
+                    <h3 class="panel-title">{labels.sectionCases}</h3>
+                    <p class="subhead subhead_first">
+                      {view.cases.openHeading}
+                    </p>
+                    <template lwc:if={hasOpenCases}>
+                      <div class="table-wrap">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>{labels.colSubject}</th>
+                              <th>{labels.colPriority}</th>
+                              <th>{labels.colOwner}</th>
+                              <th class="num">{labels.colAge}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <template
+                              for:each={openCaseList.rows}
+                              for:item="row"
+                            >
+                              <tr key={row.key}>
+                                <td>
+                                  <a
+                                    class="lnk"
+                                    href={row.url}
+                                    target="_blank"
+                                    rel="noopener"
+                                    >{row.subject}</a
+                                  >
+                                  <template lwc:if={row.detail}>
+                                    <span class="sub block">{row.detail}</span>
+                                  </template>
+                                </td>
+                                <td>
+                                  <template lwc:if={row.priority}>
+                                    <span class={row.priorityClass}
+                                      >{row.priority}</span
+                                    >
+                                  </template>
+                                  <template lwc:if={row.isEscalated}>
+                                    <span class="chip chip_red block-chip"
+                                      >{labels.escalatedChip}</span
+                                    >
+                                  </template>
+                                </td>
+                                <td>{row.owner}</td>
+                                <td class="num">{row.age}</td>
+                              </tr>
+                            </template>
+                          </tbody>
+                        </table>
+                      </div>
+                    </template>
+                    <template lwc:else>
+                      <p class="sub">{labels.noOpenCases}</p>
+                    </template>
+                    <template lwc:if={openCaseList.hasToggle}>
+                      <button
+                        type="button"
+                        class="list-toggle"
+                        data-list-toggle={openCaseList.key}
+                        aria-expanded={openCaseList.isExpanded}
+                        onclick={handleListToggle}
+                      >
+                        {openCaseList.toggleLabel}
+                      </button>
+                    </template>
+                    <template lwc:if={openCaseList.hasAllLink}>
+                      <a
+                        class="lnk list-all"
+                        href={openCaseList.allUrl}
+                        target="_blank"
+                        rel="noopener"
+                        data-list-all={openCaseList.key}
+                        >{openCaseList.allLabel}</a
+                      >
+                    </template>
+                    <p class="subhead">{view.cases.closedHeading}</p>
+                    <template lwc:if={hasClosedCases}>
+                      <div class="table-wrap">
+                        <table>
+                          <tbody>
+                            <template
+                              for:each={closedCaseList.rows}
+                              for:item="row"
+                            >
+                              <tr key={row.key}>
+                                <td>
+                                  <a
+                                    class="lnk"
+                                    href={row.url}
+                                    target="_blank"
+                                    rel="noopener"
+                                    >{row.subject}</a
+                                  >
+                                </td>
+                                <td>
+                                  <template lwc:if={row.priority}>
+                                    <span class="chip chip_grey"
+                                      >{row.priority}</span
+                                    >
+                                  </template>
+                                </td>
+                                <td class="num sub">{row.closedMonth}</td>
+                              </tr>
+                            </template>
+                          </tbody>
+                        </table>
+                      </div>
+                    </template>
+                    <template lwc:else>
+                      <p class="sub">{labels.noClosedCases}</p>
+                    </template>
+                    <template lwc:if={closedCaseList.hasToggle}>
+                      <button
+                        type="button"
+                        class="list-toggle"
+                        data-list-toggle={closedCaseList.key}
+                        aria-expanded={closedCaseList.isExpanded}
+                        onclick={handleListToggle}
+                      >
+                        {closedCaseList.toggleLabel}
+                      </button>
+                    </template>
+                    <template lwc:if={closedCaseList.hasAllLink}>
+                      <a
+                        class="lnk list-all"
+                        href={closedCaseList.allUrl}
+                        target="_blank"
+                        rel="noopener"
+                        data-list-all={closedCaseList.key}
+                        >{closedCaseList.allLabel}</a
+                      >
+                    </template>
+                  </article>
+                </div>
+
+                <div class="as-row">
+                  <article class="panel" data-summary-section="history">
+                    <h3 class="panel-title">{labels.sectionHistory}</h3>
+                    <template lwc:if={hasHistory}>
+                      <div
+                        class={historyScrollClass}
+                        data-history-scroll
+                        role="region"
+                        aria-label={labels.sectionHistory}
+                        tabindex={historyScrollTabIndex}
+                        onscroll={handleHistoryScroll}
+                      >
+                        <div class="ledger">
+                          <template for:each={view.history} for:item="group">
+                            <div key={group.key} class="period">
+                              <span class="period-label"
+                                >{group.periodLabel}</span
+                              >
+                              <template
+                                for:each={group.events}
+                                for:item="event"
+                              >
+                                <div
+                                  key={event.key}
+                                  class={event.eventClass}
+                                  data-history-event
+                                >
+                                  <span class="event-title">{event.title}</span>
+                                  <template lwc:if={event.chip}>
+                                    <span class={event.chipClass}
+                                      >{event.chip}</span
+                                    >
+                                  </template>
+                                  <span class="sub">{event.date}</span>
+                                </div>
+                              </template>
+                            </div>
+                          </template>
+                        </div>
+                      </div>
+                    </template>
+                    <template lwc:else>
+                      <p class="sub">{labels.noHistory}</p>
+                    </template>
+                  </article>
+
+                  <article class="panel" data-summary-section="contacts">
+                    <h3 class="panel-title">
+                      {labels.sectionContacts}
+                      <span class="count">{contactCount}</span>
+                    </h3>
+                    <template lwc:if={hasContacts}>
+                      <div class="table-wrap">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>{labels.colContact}</th>
+                              <th>{labels.colRole}</th>
+                              <th>{labels.colLastActivity}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <template
+                              for:each={view.contacts.contacts}
+                              for:item="row"
+                            >
+                              <tr key={row.key}>
+                                <td>
+                                  <a
+                                    class="lnk"
+                                    href={row.url}
+                                    target="_blank"
+                                    rel="noopener"
+                                    >{row.name}</a
+                                  >
+                                  <template lwc:if={row.title}>
+                                    <span class="contact-title"
+                                      >{row.title}</span
+                                    >
+                                  </template>
+                                </td>
+                                <td>
+                                  <template lwc:if={row.role}>
+                                    <span class="chip chip_blue"
+                                      >{row.role}</span
+                                    >
+                                  </template>
+                                </td>
+                                <td>{row.lastActivity}</td>
+                              </tr>
+                            </template>
+                          </tbody>
+                        </table>
+                      </div>
+                    </template>
+                    <template lwc:else>
+                      <p class="sub">{labels.noContacts}</p>
+                    </template>
+                    <template lwc:if={hasAccountTeam}>
+                      <p class="subhead">{labels.accountTeamHeading}</p>
+                      <ul class="team">
+                        <template
+                          for:each={view.contacts.team}
+                          for:item="member"
+                        >
+                          <li key={member.key}>
+                            <span class="team-name">{member.name}</span>
+                            <span class="sub">{member.role}</span>
+                          </li>
+                        </template>
+                      </ul>
+                    </template>
+                    <template lwc:if={view.contacts.roleNote}>
+                      <p class="sub note">{view.contacts.roleNote}</p>
+                    </template>
+                  </article>
+                </div>
+
+                <template lwc:if={view.research.showResearch}>
+                  <details
+                    class="panel research-drawer"
+                    data-summary-section="research"
+                    data-public-research
+                    open
+                  >
+                    <summary class="research-summary">
+                      {view.research.summary}
+                    </summary>
+                    <div class="research-body">
+                      <p class="research-disclaimer">
+                        {labels.researchDisclaimer}
+                      </p>
+                      <template lwc:if={view.research.hasCited}>
+                        <p class="subhead subhead_first">
+                          {labels.researchCitedHeading}
+                        </p>
+                        <div data-research-group="cited">
+                          <ul class="research-list">
+                            <template
+                              for:each={view.research.findings}
+                              for:item="finding"
+                            >
+                              <li
+                                key={finding.key}
+                                class="finding"
+                                tabindex="-1"
+                                data-research-finding={finding.id}
+                              >
+                                <div class="finding-head">
+                                  <span class="evidence-id">{finding.id}</span>
+                                  <template lwc:if={finding.kind}>
+                                    <span class="chip chip_grey"
+                                      >{finding.kind}</span
+                                    >
+                                  </template>
+                                  <template lwc:if={finding.meta}>
+                                    <span class="sub">{finding.meta}</span>
+                                  </template>
+                                </div>
+                                <p class="finding-fact">{finding.fact}</p>
+                                <template lwc:if={finding.sources.length}>
+                                  <span class="finding-sources">
+                                    <span class="sub"
+                                      >{labels.researchSources}</span
+                                    >
+                                    <template
+                                      for:each={finding.sources}
+                                      for:item="source"
+                                    >
+                                      <a
+                                        key={source.key}
+                                        class="lnk"
+                                        href={source.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        >{source.label}</a
+                                      >
+                                    </template>
+                                  </span>
+                                </template>
+                              </li>
+                            </template>
+                          </ul>
+                        </div>
+                      </template>
+                      <template lwc:if={view.research.hasAdditional}>
+                        <details
+                          class="research-additional"
+                          data-research-group="additional"
+                        >
+                          <summary class="research-additional__summary">
+                            {view.research.additionalHeading}
+                          </summary>
+                          <ul class="research-list">
+                            <template
+                              for:each={view.research.additional}
+                              for:item="finding"
+                            >
+                              <li
+                                key={finding.key}
+                                class="finding"
+                                tabindex="-1"
+                                data-research-finding={finding.id}
+                              >
+                                <div class="finding-head">
+                                  <template lwc:if={finding.kind}>
+                                    <span class="chip chip_grey"
+                                      >{finding.kind}</span
+                                    >
+                                  </template>
+                                  <template lwc:if={finding.meta}>
+                                    <span class="sub">{finding.meta}</span>
+                                  </template>
+                                </div>
+                                <p class="finding-fact">{finding.fact}</p>
+                                <template lwc:if={finding.sources.length}>
+                                  <span class="finding-sources">
+                                    <span class="sub"
+                                      >{labels.researchSources}</span
+                                    >
+                                    <template
+                                      for:each={finding.sources}
+                                      for:item="source"
+                                    >
+                                      <a
+                                        key={source.key}
+                                        class="lnk"
+                                        href={source.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        >{source.label}</a
+                                      >
+                                    </template>
+                                  </span>
+                                </template>
+                              </li>
+                            </template>
+                          </ul>
+                        </details>
+                      </template>
+                      <template lwc:if={view.research.hasSearchQueries}>
+                        <details
+                          class="research-additional"
+                          data-research-searches
+                        >
+                          <summary class="research-additional__summary">
+                            {view.research.searchesHeading}
+                          </summary>
+                          <ul class="search-query-list">
+                            <template
+                              for:each={view.research.searchQueries}
+                              for:item="query"
+                            >
+                              <li key={query.key}>{query.text}</li>
+                            </template>
+                          </ul>
+                        </details>
+                      </template>
+                      <template lwc:if={view.research.hasSearchSuggestions}>
+                        <section
+                          class="search-suggestions"
+                          data-search-suggestions
+                        >
+                          <h3>{labels.searchSuggestions}</h3>
+                          <p>{labels.searchLimitation}</p>
+                        </section>
+                      </template>
+                    </div>
+                  </details>
+                </template>
+              </div>
+            </template>
+          </div>
+        </div>
+        <span
+          data-focus-fence
+          class="slds-assistive-text"
+          tabindex="0"
+          onfocus={handleFocusFenceEnd}
+        ></span>
+      </section>
+      <div
+        class="slds-backdrop slds-backdrop_open backdrop-animated"
+        onclick={closeModal}
+      ></div>
+    </template>
+  </template>
+</template>

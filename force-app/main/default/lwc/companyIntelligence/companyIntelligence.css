@@ -1,0 +1,370 @@
+/*
+ * Design language is shared with c/opportunitySummary so the two AI cards read
+ * as siblings on the Opportunity page. Palette values are the same, but each is
+ * routed through an SLDS global styling hook with the shared value as fallback.
+ */
+:host {
+  display: block;
+
+  --ai-brand: var(--slds-g-color-brand-base-60, #0176d3);
+  --ai-brand-dark: var(--slds-g-color-brand-base-20, #032d60);
+  --ai-success: var(--slds-g-color-success-base-50, #2e844a);
+  --ai-risk: var(--slds-g-color-error-base-40, #ba0517);
+  --ai-ink: var(--slds-g-color-neutral-base-10, #181818);
+  --ai-muted: var(--slds-g-color-neutral-base-30, #5c5c5c);
+  --ai-border: var(--slds-g-color-border-base-1, #e3e7ed);
+  --ai-surface: var(--slds-g-color-neutral-base-100, #ffffff);
+  --ai-surface-sunken: var(--slds-g-color-neutral-base-95, #f7f8fa);
+  --ai-surface-accent: var(--slds-g-color-accent-container-1, #dbeaff);
+  --ai-shadow-focus: var(--slds-g-shadow-outset-focus-1, 0 0 0 2px #0176d3);
+
+  /* Spacing: 4px grid. */
+  --ai-space-3xs: var(--slds-g-spacing-1, 0.25rem);
+  --ai-space-2xs: var(--slds-g-spacing-2, 0.5rem);
+  --ai-space-xs: var(--slds-g-spacing-3, 0.75rem);
+  --ai-space-s: var(--slds-g-spacing-4, 1rem);
+
+  /* Type: four steps, matching the opportunitySummary scale. */
+  --ai-font-eyebrow: 0.7rem;
+  --ai-font-detail: 0.72rem;
+  --ai-font-body: 0.82rem;
+  --ai-font-title: 0.9rem;
+  --ai-leading-tight: 1.25;
+  --ai-leading-body: 1.45;
+  --ai-radius-pill: 999px;
+  --ai-radius-surface: 0.5rem;
+  --ai-duration: 150ms;
+}
+
+/* ---------- Gradient header (mirrors opportunitySummary) ---------- */
+
+.ci-header {
+  display: flex;
+  align-items: center;
+  gap: var(--ai-space-2xs);
+  padding: 0 var(--ai-space-xs);
+  background: linear-gradient(to right, #ffffff 0%, #0070d2 100%);
+}
+
+.header-logo {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+}
+
+.header-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--ai-ink);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: var(--ai-leading-tight);
+}
+
+.header-refresh {
+  flex-shrink: 0;
+}
+
+/* ---------- Status states ---------- */
+
+.page-status {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ai-space-xs);
+  min-height: 7rem;
+  padding: var(--ai-space-s) var(--ai-space-xs);
+  text-align: center;
+}
+
+.spinner-wrap {
+  position: relative;
+  width: var(--ai-space-s);
+  height: var(--ai-space-s);
+}
+
+.status-text {
+  margin: 0;
+  color: var(--ai-muted);
+  font-size: var(--ai-font-body);
+  line-height: var(--ai-leading-body);
+}
+
+.status-error {
+  color: var(--ai-risk);
+}
+
+/* ---------- Grounding note ---------- */
+
+.ci-body {
+  padding-bottom: var(--ai-space-2xs);
+}
+
+.grounding-note {
+  display: flex;
+  align-items: center;
+  gap: var(--ai-space-3xs);
+  padding: var(--ai-space-2xs) var(--ai-space-xs);
+  color: var(--ai-muted);
+  font-size: var(--ai-font-eyebrow);
+  font-weight: 600;
+}
+
+.grounding-dot {
+  width: var(--ai-space-2xs);
+  height: var(--ai-space-2xs);
+  flex: 0 0 var(--ai-space-2xs);
+  border-radius: var(--ai-radius-pill);
+  background: var(--ai-success);
+}
+
+/* ---------- Accordion sections ---------- */
+
+.intelligence-accordion {
+  --slds-c-accordion-section-spacing-block-start: var(--ai-space-3xs);
+  --slds-c-accordion-section-spacing-block-end: var(--ai-space-2xs);
+}
+
+.intelligence-accordion lightning-accordion-section {
+  font-weight: 700;
+}
+
+.section-count {
+  color: var(--ai-muted);
+  font-size: var(--ai-font-detail);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--ai-leading-tight);
+}
+
+/* ---------- Labelled facts (copied from opportunitySummary) ---------- */
+
+.fact-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ai-space-2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The sidebar is too narrow for the modal's two-column fact row, so the
+   label sits above its value instead of beside it. */
+.fact-row {
+  padding-bottom: var(--ai-space-2xs);
+  border-bottom: 1px solid var(--ai-border);
+  font-size: var(--ai-font-body);
+  line-height: var(--ai-leading-body);
+}
+
+.fact-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.fact-label {
+  display: block;
+  margin-bottom: var(--ai-space-3xs);
+  color: var(--ai-brand-dark);
+  font-size: var(--ai-font-detail);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: var(--ai-leading-tight);
+  text-transform: uppercase;
+}
+
+.fact-value {
+  display: block;
+  color: var(--ai-ink);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+/* Unlabelled items keep the bulleted signal treatment. */
+.fact-value_full {
+  position: relative;
+  padding-left: 1.25rem;
+}
+
+.fact-value_full::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--ai-brand);
+  content: "•";
+  font-weight: 700;
+}
+
+/* ---------- Evidence footer ---------- */
+
+.evidence {
+  margin-top: var(--ai-space-2xs);
+  padding: var(--ai-space-xs);
+  border-top: 1px solid var(--ai-border);
+  background: var(--ai-surface-sunken);
+}
+
+.evidence__title {
+  margin-bottom: var(--ai-space-2xs);
+  color: var(--ai-muted);
+  font-size: var(--ai-font-detail);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.evidence .slds-section + .slds-section {
+  margin-top: var(--ai-space-3xs);
+}
+
+.evidence .slds-section__title-action {
+  width: 100%;
+  padding: var(--ai-space-3xs);
+  border-radius: var(--ai-radius-surface);
+  background: transparent;
+  color: var(--ai-brand);
+  font-size: var(--ai-font-detail);
+  font-weight: 600;
+  transition: background-color var(--ai-duration) ease-in-out;
+}
+
+.evidence .slds-section__title-action:hover {
+  background: var(--ai-surface-accent);
+}
+
+.evidence .slds-section__title-action:focus-visible {
+  box-shadow: var(--ai-shadow-focus);
+  outline: none;
+}
+
+/* Mirrors the SLDS section contract so state holds without the global sheet. */
+.evidence .slds-section__content {
+  display: none;
+  padding: var(--ai-space-2xs) var(--ai-space-3xs) var(--ai-space-3xs);
+}
+
+.evidence .slds-section.slds-is-open > .slds-section__content {
+  display: block;
+}
+
+.claim-list,
+.search-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ai-space-2xs);
+  margin: 0;
+  padding: 0;
+  color: var(--ai-ink);
+  font-size: var(--ai-font-detail);
+  line-height: var(--ai-leading-body);
+  list-style: none;
+}
+
+.claim {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ai-space-3xs);
+}
+
+.search-list li {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Source chips (mirrors .stage-chip) ---------- */
+
+.source-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ai-space-3xs);
+}
+
+.source-list a {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--ai-radius-pill);
+  background: var(--ai-surface-accent);
+  color: var(--ai-brand-dark);
+  font-size: var(--ai-font-eyebrow);
+  font-weight: 600;
+  line-height: var(--ai-leading-tight);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition:
+    background-color var(--ai-duration) ease-in-out,
+    color var(--ai-duration) ease-in-out;
+}
+
+.source-list a:hover {
+  background: var(--ai-brand);
+  color: var(--ai-surface);
+  text-decoration: underline;
+}
+
+.source-list a:focus-visible {
+  box-shadow: var(--ai-shadow-focus);
+  outline: none;
+  text-decoration: underline;
+}
+
+/* ---------- Inline notification ---------- */
+
+.search-suggestions-blocker {
+  margin: var(--ai-space-2xs) var(--ai-space-xs) 0;
+  color: var(--ai-muted);
+  font-size: var(--ai-font-detail);
+  line-height: var(--ai-leading-body);
+}
+
+/* Card boundary resets */
+.ci-card-wrapper {
+  overflow: hidden;
+  background-color: var(--lwc-colorBackgroundAlt, #ffffff);
+}
+
+/* Header Styling */
+.ci-header {
+  background-color: #0b5cab; /* Custom brand blue from screenshot */
+  border-radius: 0;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--lwc-colorBorder, #e5e5e5);
+}
+
+.header-logo {
+  width: 40px;
+  height: auto;
+}
+
+/* Grounding Note Styling */
+.grounding-dot {
+  height: 8px;
+  width: 8px;
+  background-color: #2e844a; /* SLDS success green */
+  border-radius: 50%;
+  display: inline-block;
+}
+
+/* Accordion Specific Overrides */
+.intelligence-accordion {
+  --lwc-spacingMedium: 0; /* Tightens up accordion padding if needed */
+}
+
+.fact-row:last-child {
+  border-bottom: none; /* Remove border from the last item in a section */
+}
+
+/* Fact typography matching the screenshot */
+.fact-label {
+  color: #014486; /* Dark navy blue from the screenshot */
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.fact-value {
+  color: var(--lwc-colorTextDefault, #181818);
+  line-height: 1.4;
+}
