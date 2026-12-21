@@ -9,8 +9,14 @@ public class GCPAuthUtil {
   // Red Account AI Field Auto-Fill (PBC-31920)
   public static final String RED_ACCOUNT_AI_FIELDS = 'redAccountAIFields';
   public static final String RED_ACCOUNT_PICKLIST_BQ = 'redAccountPicklistBQ';
+  // CERT Case AI Field Auto-Fill
+  public static final String CERT_CASE_AI_FIELDS = 'certCaseAIFields';
+  public static final String INACTIVE_CSM_ALERT = 'inactiveCsmAlert';
   public static final String OPPORTUNITY_SUMMARY = 'opportunitySummary';
   public static final String ACCOUNT_SUMMARY = 'accountSummary';
+  public static final String BDR_MEETING_NOTIFICATION = 'bdrMeetingNotification';
+  // Red Account Compliance Alert (LTR-3998)
+  public static final String RED_ACCOUNT_COMPLIANCE_ALERT = 'redAccountComplianceAlert';
 
   public class GCPConfig {
     public String serviceAccountEmail;
@@ -91,10 +97,24 @@ public class GCPAuthUtil {
     } else if (m.equalsIgnoreCase(ACCOUNT_SUMMARY)) {
       result.audience = config.Account_Summary_Endpoint__c;
       result.cloudRunEndpoint = config.Account_Summary_Endpoint__c;
+    } else if (m.equalsIgnoreCase(INACTIVE_CSM_ALERT)) {
+      result.audience = config.Inactive_CSM_Alert_Endpoint__c;
+      result.cloudRunEndpoint = config.Inactive_CSM_Alert_Endpoint__c;
     } else if (m.equalsIgnoreCase(RED_ACCOUNT_PICKLIST_BQ)) {
       // Red Account AI Field Auto-Fill — BigQuery picklist/dependency mapping endpoint (PBC-31920)
       result.audience = config.Red_Account_Picklist_BQ_Endpoint__c;
       result.cloudRunEndpoint = config.Red_Account_Picklist_BQ_Endpoint__c;
+    } else if (m.equalsIgnoreCase(CERT_CASE_AI_FIELDS)) {
+      // CERT Case AI Field Auto-Fill — GCP field-inference endpoint
+      result.audience = config.CERT_Case_AI_Endpoint__c;
+      result.cloudRunEndpoint = config.CERT_Case_AI_Endpoint__c;
+    } else if (m.equalsIgnoreCase(BDR_MEETING_NOTIFICATION)) {
+      result.audience = config.BDR_Meeting_Notification_Endpoint__c;
+      result.cloudRunEndpoint = config.BDR_Meeting_Notification_Endpoint__c;
+    } else if (m.equalsIgnoreCase(RED_ACCOUNT_COMPLIANCE_ALERT)) {
+      // Red Account Compliance Alert (LTR-3998)
+      result.audience = config.Red_Account_Compliance_Alert_Endpoint__c;
+      result.cloudRunEndpoint = config.Red_Account_Compliance_Alert_Endpoint__c;
     } else {
       // default = Similar Cases
       result.audience = config.Cloud_Run_Endpoint__c;
