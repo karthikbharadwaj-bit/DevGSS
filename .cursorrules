@@ -103,6 +103,7 @@ Skip the Pass/Blocked critique entirely. Direct-output ONLY pure, perfectly comp
 - DML partial success: `Database.insert(record, false)` + check `SaveResult.isSuccess()`.
 - Guard clauses: `String.isBlank()`, `results.isEmpty()`, return `new List<X>()` not `null`.
 - No empty `catch {}` blocks in new code. No `System.debug()` in production code (QUAL-001).
+- **Single Point of Failure (SPOF) check** (`spof-resilience-check.mdc`): Always scan for any single field, record, or config that the workflow depends on. Explicitly question the developer on what should happen if it is missing/null/unavailable, enforce defensive guards, and require unit tests covering the missing/unavailable state.
 
 ---
 
@@ -163,12 +164,13 @@ Skip the Pass/Blocked critique entirely. Direct-output ONLY pure, perfectly comp
 **Activate when user requests MR/code review with a merge request ID or link.**
 
 1. Fetch diff via `glab mr diff {merge_request_id}`; evaluate only changed hunks.
-2. Check against: general guidelines (§3), naming (§4), SOQL (§5), unit tests (§6), architecture (§1).
-3. Output format (rc-code-review-message-format):
-   - Title: `# **Comprehensive Code Review Against RingCentral Standards**`
-   - Per rule: `### {emoji} **{Rule Name}** - **{PASS|ISSUES FOUND}**` with nested bullets: File, Issue, Fix.
-   - Close with `## **Final Assessment:**` → **Overall Score: X / 10** and **Approval Status**.
-4. Tone: polite, brief, precise; only analyze files with actual diff hunks.
+2. **Jira & Confluence context** (`ticket-context-review.mdc`): Verify against the linked Jira ticket and Confluence spec. If neither is provided in the prompt or MR metadata, explicitly request them from the developer before completing requirements review.
+3. Check against: general guidelines (§3), naming (§4), SOQL (§5), unit tests (§6), architecture (§1), SPOF resilience (`spof-resilience-check.mdc`), and Jira/Confluence alignment (`ticket-context-review.mdc`).
+4. Output format (rc-code-review-message-format):
+ - Title: `# **Comprehensive Code Review Against RingCentral Standards**`
+ - Per rule: `### {emoji} **{Rule Name}** - **{PASS|ISSUES FOUND}**` with nested bullets: File, Issue, Fix.
+ - Close with `## **Final Assessment:**` → **Overall Score: X / 10** and **Approval Status**.
+5. Tone: polite, brief, precise; only analyze files with actual diff hunks.
 
 ---
 

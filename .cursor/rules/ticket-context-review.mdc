@@ -1,0 +1,30 @@
+---
+description: Run code reviews against Jira tickets and Confluence specs, explicitly requesting them from the developer if not provided.
+alwaysApply: false
+---
+
+# Jira & Confluence Ticket-Backed Code Review
+
+Whenever performing a code review (MR, PR, local diff, or feature verification), validate the code against its **Jira ticket** and **Confluence design/spec** in addition to coding standards.
+
+## 1. Check for Ticket & Spec Context
+Before evaluating requirements alignment, check whether you have:
+- **Jira ticket**: Ticket ID/URL or acceptance criteria (from the user prompt, branch name, commit message, or MR description).
+- **Confluence page**: Design doc / technical spec URL or content (if applicable).
+
+## 2. Explicitly Request Missing Context
+If either the Jira ticket or Confluence spec is **not** available in the conversation or MR metadata, **explicitly ask the developer**:
+> "Please share the **Jira ticket** (ID/URL or acceptance criteria) and **Confluence spec** (URL or summary, if any) so I can review the changes against the requirements. If this change has no ticket/spec, let me know and I will proceed with a standards-only review."
+
+- Do **not** silently skip requirements verification.
+- If the developer confirms no ticket/spec exists (e.g., chore or hotfix), note `Ticket Context: None provided` in the review output and proceed.
+
+## 3. Requirements & Spec Alignment Checks
+Once ticket/spec context is available, verify and report:
+1. **Acceptance Criteria**: Every requirement and edge case in the Jira ticket is implemented and covered by unit tests.
+2. **Design Alignment**: Implementation matches the Confluence architecture, data model, field names, and error-handling decisions.
+3. **Scope Check**: Flag any unrequested changes or scope creep outside the ticket.
+4. **SPOF Check**: Cross-check any fields/records assumed by the ticket against `.cursor/rules/spof-resilience-check.mdc`.
+
+## 4. Output Section
+Include a `### 📋 **Jira & Confluence Alignment** - **{PASS|ISSUES FOUND|SKIPPED (NO TICKET)}**` section in the code review report with nested bullets (`File`, `Issue`, `Fix`) for any requirement gaps or deviations.

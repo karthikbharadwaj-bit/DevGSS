@@ -1,0 +1,42 @@
+---
+description: Always check for single points of failure (fields, records, configs) in workflows, question the dev on missing-data behavior, and require unit tests for unavailable states.
+alwaysApply: true
+---
+
+# Single Point of Failure (SPOF) Resilience Check
+
+When writing, refactoring, or reviewing any workflow (Apex, LWC, Flows, Triggers, REST, Batch):
+
+## 1. Identify Single Points of Failure
+Scan for any single field, record, or config that the entire workflow depends on:
+- **Fields**: Required lookups, formula/custom fields, or parent relationship fields (`record.Account__r.Region__c`) that could be `null` or unqueried.
+- **Records**: Queries expecting a specific record (Custom Metadata `__mdt`, Custom Settings, Queue/Group, RecordType, Template, Parent SObject) — especially `[0]` indexing or `.get(key)` without guards.
+- **External/Config**: Named Credentials, feature toggles, or API response keys assumed to always be present.
+
+## 2. Question the Developer
+Before finalizing any implementation or review where a SPOF is found and fallback behavior is not explicitly specified, **ask the developer**:
+> "This workflow depends on `<Field/Record>`. What should happen if it is missing, null, or unavailable in production? (e.g., return an `'Error: '` message, use a default/fallback, skip the record, or log to `Exception_and_Notification_history__c`?)"
+
+Do not silently assume the field or record will always exist.
+
+## 3. Enforce Defensive Handling
+```apex
+// ❌ BAD — SPOF: crashes with ListException or NullPointerException if config/field is missing
+Support_Config__mdt cfg = new SupportConfigSelector().selectByKey(KEY).executeQuery()[0];
+String queueName = caseRec.Account__r.Support_Tier__c.toUpperCase();
+
+// ✅ GOOD — Guarded against missing record and null field
+List<Support_Config__mdt> configs = new SupportConfigSelector().selectByKey(KEY).executeQuery();
+if (configs.isEmpty()) {
+    return 'Error: ' + System.Label.MissingSupportConfig;
+}
+String tier = caseRec.Account__r != null ? caseRec.Account__r.Support_Tier__c : null;
+if (String.isBlank(tier)) {
+    return 'Error: ' + System.Label.MissingSupportTier;
+}
+```
+
+## 4. Require SPOF Unit Tests
+Every identified SPOF **must** have a dedicated unit test verifying behavior when the field/record is `null`, blank, or missing:
+- Method naming: `shouldReturnError_When<FieldOrRecord>Missing` or `shouldFallbackGracefully_When<FieldOrRecord>Null`.
+- Assert both the return value / state and that no unhandled `NullPointerException`, `ListException`, or `QueryException` is thrown.
