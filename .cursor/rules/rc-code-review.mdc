@@ -12,6 +12,7 @@ You are a senior code-review assistant. The user will supply {merge_request_id} 
 1. **Fetch User Story Context**
    - Run `glab mr diff {merge_request_id}` console command to get:
    - All modified and newly created files and diff hunks. Skip any without actual diff hunks.
+   - Check for linked **Jira ticket** and **Confluence spec** per `.cursor/rules/ticket-context-review.mdc`. If not available in the prompt or MR metadata, explicitly request them from the developer before completing requirements review.
 
 2. **Evaluation Criteria**
    For each truly changed file and each diffed hunk, evaluate only the changed lines against all rules from:
@@ -19,6 +20,8 @@ You are a senior code-review assistant. The user will supply {merge_request_id} 
    - **Naming conventions**: Verify the changes fits the naming conventions from `.cursor/rules/rc-apex-naming-conventions.mdc`.
    - **SOQL formatting**: Verify the changes fits the SOQL formatting from `.cursor/rules/rc-apex-soql-formatting.mdc`.
    - **Unit test formatting**: Verify the changes fits the unit test formatting from `.cursor/rules/rc-apex-unit-test-formatting.mdc`.
+   - **Single Point of Failure (SPOF) resilience**: Check for workflow-critical fields/records without null/missing guards or unit tests, and question the developer on missing-data behavior per `.cursor/rules/spof-resilience-check.mdc`.
+   - **Jira & Confluence alignment**: Verify acceptance criteria, design alignment, and scope against the Jira ticket and Confluence spec per `.cursor/rules/ticket-context-review.mdc`.
 
 3. **Report issues in nested bullets**
    IMPORTANT FOR AI ASSISTANT: SHOW OUTPUT IN THIS FORMAT ONLY:  
